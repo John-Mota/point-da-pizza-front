@@ -1,0 +1,96 @@
+.det-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; background: rgba(18, 18, 18, 0.54); }
+
+.det-panel {
+  width: 100%;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: det-sheet-in 200ms ease-out;
+}
+
+.det-hdr, .det-ftr { display: flex; gap: 10px; padding: 14px 18px; flex-shrink: 0; }
+.det-hdr { align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.det-ftr { flex-wrap: wrap; border-top: 1px solid var(--border); background: var(--surface); }
+
+.det-hdr-info, .det-client-txt, .det-item-main, .det-skel-group { display: flex; flex-direction: column; min-width: 0; }
+.det-hdr-info, .det-item-main { gap: 4px; }
+.det-hdr-top, .det-client, .det-tags, .det-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.det-client, .det-item, .det-total-row { display: flex; justify-content: space-between; gap: 12px; }
+.det-client, .det-total-row { align-items: center; }
+
+.det-title { margin: 0; font: 400 1.5rem/1.15 var(--font-display); border-radius: 6px; &:focus:not(:focus-visible) { outline: none; box-shadow: none; } }
+.det-sub, .det-muted, .det-dates, .det-unit { margin: 0; font-size: 0.8125rem; color: var(--text-muted); }
+.det-unit { font-size: 0.75rem; }
+
+.det-close, .det-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.det-close { min-width: 44px; border: 0; background: transparent; color: var(--text); flex-shrink: 0; &:hover { background: var(--surface-hover); } }
+.det-body { flex: 1; overflow-y: auto; padding: 0 18px; }
+.det-sec { padding: 14px 0; border-bottom: 1px solid var(--border); &:last-child { border-bottom: 0; } }
+.det-sec-title { margin: 0 0 8px; font: 600 0.75rem/1.2 var(--font-body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.det-line { margin: 0; font-size: 0.9375rem; line-height: 1.45; }
+.det-strong, .det-item-total, .det-total-lbl { font-weight: 600; }
+.det-total-lbl { font-size: 0.9375rem; color: var(--text-muted); }
+
+.det-canceled { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--status-canceled) 12%, var(--surface)); color: var(--status-canceled); font: 600 0.9375rem var(--font-body); }
+
+.det-items { list-style: none; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; }
+.det-item { align-items: flex-start; }
+.det-item-main { flex: 1; }
+.det-item-head { display: flex; align-items: baseline; gap: 6px; font-size: 0.9375rem; }
+.det-qty { font-weight: 700; color: var(--brand-strong); flex-shrink: 0; }
+.det-item-name { font-weight: 500; }
+.det-tag { padding: 2px 8px; border-radius: var(--radius-full); background: var(--surface-subtle); border: 1px solid var(--border); font-size: 0.72rem; color: var(--text-muted); }
+.det-item-prices { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+
+.det-note { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--brand) 10%, var(--surface-subtle)); border-left: 3px solid var(--brand); }
+.det-note-lbl { display: block; font: 700 0.72rem var(--font-body); text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand-strong); margin-bottom: 4px; }
+.det-total-val { font: 400 1.65rem/1.1 var(--font-display); color: var(--brand-strong); }
+
+.det-btn {
+  gap: 8px;
+  padding: 0 16px;
+  font: 600 0.875rem var(--font-body);
+  text-decoration: none;
+  &:disabled { opacity: 0.65; cursor: not-allowed; }
+  &--grow { flex: 1 1 180px; }
+  &--primary { background: var(--brand); border: 1px solid var(--brand); color: var(--brand-contrast); &:hover:not(:disabled) { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-strong-contrast); } }
+  &--danger { background: transparent; border: 1px solid var(--status-canceled); color: var(--status-canceled); &:hover:not(:disabled) { background: color-mix(in srgb, var(--status-canceled) 12%, transparent); } }
+  &--ghost { background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text); &:hover:not(:disabled) { background: var(--surface-hover); } }
+  &--wa { background: color-mix(in srgb, var(--success) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--success) 45%, var(--border)); color: var(--success); &:hover { background: var(--success); color: var(--success-contrast); } }
+}
+
+.det-spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: det-spin 0.7s linear infinite; }
+.det-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 36px 12px; }
+.det-state-msg { margin: 0; font-size: 0.9375rem; color: var(--text-muted); }
+.det-skel-group { gap: 14px; padding: 16px 0; }
+.det-skel { width: 100%; &--bar { height: 48px; } &--md { height: 56px; } &--lg { height: 92px; } &--sm { height: 32px; width: 60%; } }
+.det-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes det-sheet-in { from { transform: translateY(24px); opacity: 0.85; } to { transform: translateY(0); opacity: 1; } }
+@keyframes det-drawer-in { from { transform: translateX(28px); opacity: 0.85; } to { transform: translateX(0); opacity: 1; } }
+@keyframes det-spin { to { transform: rotate(360deg); } }
+
+:host-context([data-theme='dark']) {
+  .det-qty, .det-note-lbl, .det-total-val { color: var(--brand); }
+  .det-canceled, .det-btn--danger { color: #f87171; border-color: #f87171; }
+  .det-btn--wa { color: #4ade80; }
+}
+
+@media (min-width: 1024px) {
+  .det-backdrop { align-items: stretch; justify-content: flex-end; }
+  .det-panel { width: 480px; max-width: 92vw; max-height: 100dvh; height: 100dvh; border-radius: 16px 0 0 16px; animation-name: det-drawer-in; }
+}

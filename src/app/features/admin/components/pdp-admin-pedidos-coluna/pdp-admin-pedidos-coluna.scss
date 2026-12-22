@@ -1,0 +1,122 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  --pdp-card-radius: var(--radius-md);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  overflow: hidden;
+
+  --col-accent: var(--status-received);
+  &--em-producao { --col-accent: var(--status-production); }
+  &--a-caminho { --col-accent: var(--status-delivery); }
+  &--entregue { --col-accent: var(--status-delivered); }
+  &--cancelado { --col-accent: var(--status-canceled); }
+}
+
+.col-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  flex-shrink: 0;
+}
+
+.col-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 0.9375rem/1.2 var(--font-body);
+  letter-spacing: 0;
+  color: var(--text);
+  min-width: 0;
+}
+
+.col-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--col-accent);
+  flex-shrink: 0;
+}
+
+.col-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.col-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background: var(--col-accent);
+  color: #fff;
+  font: 700 0.75rem/1 var(--font-body);
+  flex-shrink: 0;
+}
+
+.col-ro {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.col-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.col-card--enter {
+  animation: col-card-in 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.col-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 16px;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.col-empty-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.col-empty-desc {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+@keyframes col-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

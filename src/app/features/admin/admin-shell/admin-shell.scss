@@ -208,7 +208,7 @@
   padding: 24px 16px;
   &:focus:not(:focus-visible) { outline: none; box-shadow: none; }
 }
-.adm-inner { width: 100%; max-width: 1440px; margin: 0 auto; }
+.adm-inner { width: 100%; max-width: 1440px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 
 :host-context([data-theme='dark']) {
   .adm-link.is-active,
@@ -248,4 +248,5 @@
   }
 
   .adm-main { padding: 32px; }
+  .adm-inner { height: 100%; }
 }

@@ -1,12 +1,140 @@
-<section class="pdp-admin-page" aria-label="Pedidos">
-  <pdp-admin-page-header
-    titulo="Pedidos"
-    descricao="Acompanhe e gerencie os pedidos recebidos em tempo real."
-  />
+<div class="ped-page">
+  <pdp-admin-page-header titulo="Pedidos">
+    <div class="ped-controls">
+      <label class="ped-date-field" for="admin-pedidos-data">
+        <span class="ped-date-lbl">Dia</span>
+        <input
+          id="admin-pedidos-data"
+          type="date"
+          class="ped-date-input"
+          [value]="dataSelecionada()"
+          (change)="aoMudarData($event)"
+        />
+      </label>
 
-  <pdp-empty-state-card
-    icone="🧾"
-    titulo="Em construção"
-    texto="O quadro operacional de pedidos será disponibilizado na próxima etapa."
-  />
-</section>
+      @if (!ehHoje()) {
+        <button type="button" class="ped-btn ped-btn--ghost" (click)="irParaHoje()">
+          Hoje
+        </button>
+      }
+
+      <button
+        type="button"
+        class="ped-btn ped-btn--primary"
+        [disabled]="carregandoInicial() || atualizando()"
+        [attr.aria-busy]="carregandoInicial() || atualizando()"
+        (click)="atualizarManualmente()"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        <span>{{ atualizando() ? 'Atualizando...' : 'Atualizar' }}</span>
+      </button>
+
+      @if (ultimaAtualizacaoTexto()) {
+        <span class="ped-sync">Atualizado às {{ ultimaAtualizacaoTexto() }}</span>
+      }
+    </div>
+  </pdp-admin-page-header>
+
+  <div class="ped-subbar">
+    <button
+      type="button"
+      role="switch"
+      class="ped-switch"
+      [class.is-on]="mostrarCancelados()"
+      [attr.aria-checked]="mostrarCancelados()"
+      (click)="alternarMostrarCancelados()"
+    >
+      <span class="ped-switch-track" aria-hidden="true">
+        <span class="ped-switch-thumb"></span>
+      </span>
+      <span>Mostrar cancelados</span>
+    </button>
+
+    @if (semConexaoPolling()) {
+      <div class="ped-offline" role="status" aria-live="polite">
+        Sem conexão com o servidor. Tentando novamente...
+      </div>
+    }
+  </div>
+
+  <div class="ped-sr-only" aria-live="polite" aria-atomic="true">
+    {{ anuncioNovoPedido() }}
+  </div>
+
+  @if (erroInicial()) {
+    <div class="ped-error" role="alert">
+      <p class="ped-error-title">Não foi possível carregar os pedidos</p>
+      <p class="ped-error-msg">{{ erroInicial() }}</p>
+      <button type="button" class="ped-btn ped-btn--primary" (click)="tentarNovamente()">
+        Tentar de novo
+      </button>
+    </div>
+  } @else if (diaSemPedidos()) {
+    <pdp-empty-state-card
+      icone="🧾"
+      titulo="Nenhum pedido neste dia"
+      texto="Não há pedidos registrados para a data selecionada."
+    />
+  } @else {
+    <div class="ped-tabs" role="tablist" aria-label="Status dos pedidos">
+      @for (col of colunasVisiveis(); track col.status; let idx = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="ped-tab"
+          [class]="'ped-tab ped-tab--' + col.status"
+          [class.is-active]="abaAtiva() === col.status"
+          [id]="'tab-' + col.status"
+          [attr.aria-selected]="abaAtiva() === col.status"
+          [attr.aria-controls]="'panel-' + col.status"
+          [attr.tabindex]="abaAtiva() === col.status ? 0 : -1"
+          [attr.data-tab-status]="col.status"
+          (click)="selecionarAba(col.status)"
+          (keydown)="aoTeclarAba($event, idx)"
+        >
+          <span class="ped-tab-dot" aria-hidden="true"></span>
+          <span>{{ col.titulo }}</span>
+          <span class="ped-tab-cnt">{{ pedidosPorStatus()[col.status].length }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="ped-board" [class.has-canceled]="mostrarCancelados()">
+      @for (col of colunasVisiveis(); track col.status) {
+        <div
+          class="ped-board-col"
+          [class.is-mobile-active]="abaAtiva() === col.status"
+          [id]="'panel-' + col.status"
+          [attr.aria-labelledby]="'tab-' + col.status"
+        >
+          <pdp-admin-pedidos-coluna
+            [status]="col.status"
+            [titulo]="col.titulo"
+            [pedidos]="pedidosPorStatus()[col.status]"
+            [agora]="agora()"
+            [carregando]="carregandoInicial()"
+            [idsAvancando]="idsAvancando()"
+            [idsNovos]="idsNovos()"
+            [somenteLeitura]="!!col.somenteLeitura"
+            (avancar)="aoAvancarPedido($event)"
+            (abrirDetalhe)="aoAbrirDetalhe($event)"
+          />
+        </div>
+      }
+    </div>
+  }
+
+  @if (pedidoDetalheId(); as detalheId) {
+    <pdp-pedido-detalhe
+      [pedidoId]="detalheId"
+      [pedidoDoQuadro]="pedidoDetalheDoQuadro()"
+      [agora]="agora()"
+      (fechar)="aoFecharDetalhe()"
+      (pedidoAtualizado)="aoPedidoAtualizadoNoDetalhe($event)"
+      (recarregarQuadro)="aoRecarregarPeloDetalhe()"
+    />
+  }
+</div>

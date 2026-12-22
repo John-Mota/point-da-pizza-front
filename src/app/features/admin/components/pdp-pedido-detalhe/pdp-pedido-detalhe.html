@@ -1,0 +1,233 @@
+<div class="det-backdrop" (click)="fechar.emit()">
+  <div
+    class="det-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pdp-detalhe-titulo"
+    cdkTrapFocus
+    (click)="$event.stopPropagation()"
+  >
+    <div class="det-sr-only" aria-live="polite" aria-atomic="true">
+      {{ anuncioLive() }}
+    </div>
+
+    <header class="det-hdr">
+      <div class="det-hdr-info">
+        @if (pedido(); as p) {
+          <div class="det-hdr-top">
+            <h2 #tituloEl id="pdp-detalhe-titulo" class="det-title" tabindex="-1">
+              Pedido #{{ numeroFormatado() }}
+            </h2>
+            <pdp-status-badge [status]="p.status" />
+          </div>
+          <p class="det-sub">{{ tempoRelativo() }} · {{ horaCriacao() }}</p>
+        } @else {
+          <h2 #tituloEl id="pdp-detalhe-titulo" class="det-title" tabindex="-1">
+            @if (naoEncontrado()) {
+              Pedido não encontrado
+            } @else if (erroCarregamento()) {
+              Erro ao carregar pedido
+            } @else {
+              Carregando pedido
+            }
+          </h2>
+        }
+      </div>
+
+      <button
+        #fecharBtn
+        type="button"
+        class="det-close"
+        aria-label="Fechar"
+        title="Fechar"
+        (click)="fechar.emit()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="det-body">
+      @if (carregando()) {
+        <div class="det-skel-group" aria-busy="true" aria-label="Carregando detalhes do pedido">
+          <div class="pdp-skeleton det-skel det-skel--bar"></div>
+          <div class="pdp-skeleton det-skel det-skel--md"></div>
+          <div class="pdp-skeleton det-skel det-skel--lg"></div>
+          <div class="pdp-skeleton det-skel det-skel--lg"></div>
+          <div class="pdp-skeleton det-skel det-skel--sm"></div>
+        </div>
+      } @else if (naoEncontrado()) {
+        <div class="det-state" role="status">
+          <p class="det-state-msg">Este pedido não foi encontrado ou não existe mais.</p>
+          <button type="button" class="det-btn det-btn--ghost" (click)="fechar.emit()">
+            Fechar
+          </button>
+        </div>
+      } @else if (erroCarregamento(); as erroMsg) {
+        <div class="det-state" role="alert">
+          <p class="det-state-msg">{{ erroMsg }}</p>
+          <button type="button" class="det-btn det-btn--primary" (click)="tentarNovamente()">
+            Tentar de novo
+          </button>
+        </div>
+      } @else if (pedido(); as p) {
+        <section class="det-sec">
+          @if (p.status === 'cancelado') {
+            <div class="det-canceled" role="status">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m15 9-6 6M9 9l6 6" />
+              </svg>
+              <span>Pedido cancelado</span>
+            </div>
+          } @else {
+            <pdp-order-steps [status]="p.status" />
+          }
+        </section>
+
+        <section class="det-sec">
+          <h3 class="det-sec-title">Cliente</h3>
+          <div class="det-client">
+            <div class="det-client-txt">
+              <strong class="det-strong">{{ p.cliente.nome }}</strong>
+              @if (telefoneFormatado()) {
+                <span class="det-muted">{{ telefoneFormatado() }}</span>
+              }
+            </div>
+            @if (linkWhatsappCliente(); as waUrl) {
+              <a
+                [href]="waUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="det-btn det-btn--wa"
+                [attr.aria-label]="'Chamar ' + p.cliente.nome + ' no WhatsApp'"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.2-5.3A8.4 8.4 0 1 1 21 11.5Z" />
+                </svg>
+                <span>Chamar no WhatsApp</span>
+              </a>
+            }
+          </div>
+        </section>
+
+        @if (temDadosEntrega()) {
+          <section class="det-sec">
+            <h3 class="det-sec-title">Entrega</h3>
+            @if (rotuloTipoEntrega()) {
+              <p class="det-line"><strong class="det-strong">{{ rotuloTipoEntrega() }}</strong></p>
+            }
+            @if (p.endereco) {
+              <p class="det-line">{{ p.endereco }}</p>
+            }
+            @if (p.complemento) {
+              <p class="det-muted">{{ p.complemento }}</p>
+            }
+          </section>
+        }
+
+        <section class="det-sec">
+          <h3 class="det-sec-title">Itens</h3>
+          <ul class="det-items">
+            @for (item of p.itens; track item.produtoId + '-' + $index) {
+              <li class="det-item">
+                <div class="det-item-main">
+                  <div class="det-item-head">
+                    <span class="det-qty">{{ item.quantidade }}×</span>
+                    <span class="det-item-name">{{ item.nome }}</span>
+                  </div>
+                  @if (item.tamanho || item.borda) {
+                    <div class="det-tags">
+                      @if (item.tamanho) {
+                        <span class="det-tag">{{ item.tamanho }}</span>
+                      }
+                      @if (item.borda) {
+                        <span class="det-tag">Borda {{ item.borda }}</span>
+                      }
+                    </div>
+                  }
+                  @if (item.observacao) {
+                    <p class="det-muted">{{ item.observacao }}</p>
+                  }
+                </div>
+                <div class="det-item-prices">
+                  <strong class="det-item-total">{{ item.total | pdpCurrency }}</strong>
+                  <span class="det-unit">{{ item.precoUnitario | pdpCurrency }} un.</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (p.observacaoGeral) {
+          <section class="det-sec">
+            <div class="det-note">
+              <span class="det-note-lbl">Observação geral</span>
+              <p class="det-line">{{ p.observacaoGeral }}</p>
+            </div>
+          </section>
+        }
+
+        @if (temDadosPagamento()) {
+          <section class="det-sec">
+            <h3 class="det-sec-title">Pagamento</h3>
+            @if (p.formaPagamento) {
+              <p class="det-line"><strong class="det-strong">{{ p.formaPagamento }}</strong></p>
+            }
+            @if (p.trocoPara !== undefined && p.trocoPara !== null) {
+              <p class="det-muted">Troco para {{ p.trocoPara | pdpCurrency }}</p>
+            }
+          </section>
+        }
+
+        <section class="det-sec det-total-row">
+          <span class="det-total-lbl">Total do pedido</span>
+          <strong class="det-total-val">{{ p.total | pdpCurrency }}</strong>
+        </section>
+
+        <section class="det-sec det-dates">
+          <span>Criado às {{ horaCriacao() }}</span>
+          @if (horaAtualizacao()) {
+            <span>Atualizado às {{ horaAtualizacao() }}</span>
+          }
+        </section>
+      }
+    </div>
+
+    @if (pedido() && (podeAvancar() || permiteCancelar())) {
+      <footer class="det-ftr">
+        @if (permiteCancelar()) {
+          <button
+            type="button"
+            class="det-btn det-btn--danger"
+            [disabled]="salvando()"
+            [attr.aria-busy]="acaoEmAndamento() === 'cancelar'"
+            [attr.aria-label]="'Cancelar pedido #' + numeroFormatado()"
+            (click)="cancelarPedido()"
+          >
+            {{ acaoEmAndamento() === 'cancelar' ? 'Cancelando...' : 'Cancelar pedido' }}
+          </button>
+        }
+
+        @if (podeAvancar()) {
+          <button
+            type="button"
+            class="det-btn det-btn--primary det-btn--grow"
+            [disabled]="salvando()"
+            [attr.aria-busy]="acaoEmAndamento() === 'avancar'"
+            [attr.aria-label]="proximoRotulo() + ' do pedido #' + numeroFormatado()"
+            (click)="avancarStatus()"
+          >
+            @if (acaoEmAndamento() === 'avancar') {
+              <span class="det-spin" aria-hidden="true"></span>
+              <span>Atualizando...</span>
+            } @else {
+              <span>{{ proximoRotulo() }}</span>
+            }
+          </button>
+        }
+      </footer>
+    }
+  </div>
+</div>
