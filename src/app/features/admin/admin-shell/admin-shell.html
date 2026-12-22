@@ -25,7 +25,25 @@
         aria-label="Point da Pizza — Painel administrativo"
         (click)="aoNavegarPeloMenu()"
       >
-        <img src="/img/logo.png" alt="" width="34" height="30" class="adm-logo" />
+        @if (!erroLogo()) {
+          <img
+            src="/img/logo.png"
+            alt=""
+            width="34"
+            height="30"
+            class="adm-logo"
+            (error)="erroLogo.set(true)"
+          />
+        } @else {
+          <span class="adm-logo-fallback" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2 20 19a15 15 0 0 1-16 0L12 2Z" />
+              <circle cx="12" cy="11" r="1.2" fill="currentColor" />
+              <circle cx="9.5" cy="15" r="1.2" fill="currentColor" />
+              <circle cx="14.5" cy="15" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+        }
         <span class="adm-brand-txt">
           <span class="adm-brand-name">Point da Pizza</span>
           <span class="adm-brand-tag">Admin</span>
@@ -36,7 +54,8 @@
         type="button"
         class="adm-icon-btn adm-close"
         aria-label="Fechar menu"
-        (click)="fecharGaveta(true)"
+        title="Fechar menu"
+        (click)="fecharMenuLateral()"
       >
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
@@ -53,8 +72,6 @@
               routerLinkActive="is-active"
               ariaCurrentWhenActive="page"
               class="adm-link"
-              [attr.aria-label]="menuRecolhido() ? item.rotulo : null"
-              [attr.aria-describedby]="menuRecolhido() ? 'admin-nav-tip-' + item.id : null"
               (click)="aoNavegarPeloMenu()"
             >
               <span class="adm-ico" aria-hidden="true">
@@ -84,38 +101,21 @@
                       <path d="M5 12v8h14v-8M9 20v-5h6v5" />
                     </svg>
                   }
+                  @case ('funcionarios') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M19 8v6M16 11h6" />
+                    </svg>
+                  }
                 }
               </span>
               <span class="adm-lbl">{{ item.rotulo }}</span>
-              @if (menuRecolhido()) {
-                <span class="adm-tip" role="tooltip" [id]="'admin-nav-tip-' + item.id">
-                  {{ item.rotulo }}
-                </span>
-              }
             </a>
           </li>
         }
       </ul>
     </nav>
-
-    <div class="adm-foot">
-      <button
-        type="button"
-        class="adm-collapse"
-        [attr.aria-expanded]="!menuRecolhido()"
-        [attr.aria-label]="menuRecolhido() ? 'Expandir menu lateral' : 'Recolher menu lateral'"
-        [attr.aria-describedby]="menuRecolhido() ? 'admin-collapse-tip' : null"
-        (click)="alternarMenuRecolhido()"
-      >
-        <svg class="adm-collapse-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        <span class="adm-lbl">Recolher menu</span>
-        @if (menuRecolhido()) {
-          <span class="adm-tip" role="tooltip" id="admin-collapse-tip">Expandir menu</span>
-        }
-      </button>
-    </div>
   </aside>
 
   <div class="adm-work">
@@ -126,10 +126,12 @@
             #menuToggleBtn
             type="button"
             class="adm-icon-btn adm-menu-btn"
-            [attr.aria-expanded]="gavetaAberta()"
+            [class.is-desktop-visible]="menuRecolhido()"
+            [attr.aria-expanded]="menuVisivel()"
             aria-controls="pdp-admin-sidebar"
-            [attr.aria-label]="gavetaAberta() ? 'Fechar menu' : 'Abrir menu'"
-            (click)="alternarGaveta()"
+            aria-label="Abrir menu"
+            title="Abrir menu"
+            (click)="abrirMenuPeloCabecalho()"
           >
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />

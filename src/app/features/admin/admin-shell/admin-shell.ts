@@ -31,7 +31,7 @@ import { ThemeService } from '../../../core/theme';
 import { registrarRobotsAdmin } from '../admin.routes';
 import { PERMITIR_ADMIN_SEM_LOGIN } from '../guards/admin.guard';
 
-export type AdminNavIcon = 'pedidos' | 'produtos' | 'destaques' | 'loja';
+export type AdminNavIcon = 'pedidos' | 'produtos' | 'destaques' | 'loja' | 'funcionarios';
 
 export interface AdminNavItem {
   readonly id: AdminNavIcon;
@@ -46,6 +46,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { id: 'produtos', rotulo: 'Produtos', rota: '/admin/produtos' },
   { id: 'destaques', rotulo: 'Destaques', rota: '/admin/destaques' },
   { id: 'loja', rotulo: 'Loja', rota: '/admin/loja' },
+  { id: 'funcionarios', rotulo: 'Funcionários', rota: '/admin/funcionarios' },
 ];
 
 @Component({
@@ -74,7 +75,13 @@ export class PdpAdminShell implements AfterViewInit {
   readonly menuRecolhido = signal<boolean>(this.lerEstadoSidebarInicial());
   readonly gavetaAberta = signal<boolean>(false);
   readonly menuUsuarioAberto = signal<boolean>(false);
+  readonly erroLogo = signal<boolean>(false);
+  readonly ehDesktop = signal<boolean>(this.ehViewportDesktop());
   readonly tituloPagina = signal<string>(this.obterTituloRotaAtual());
+
+  readonly menuVisivel = computed<boolean>(() =>
+    this.ehDesktop() ? !this.menuRecolhido() : this.gavetaAberta()
+  );
 
   readonly nomeUsuario = computed<string>(() => {
     const nome = this.authService.usuario()?.nome?.trim();
@@ -135,6 +142,7 @@ export class PdpAdminShell implements AfterViewInit {
         try {
           const mediaDesktop = win.matchMedia('(min-width: 1024px)');
           const aoMudarViewport = (e: MediaQueryListEvent) => {
+            this.ehDesktop.set(e.matches);
             if (e.matches && this.gavetaAberta()) {
               this.fecharGaveta(false);
             }
@@ -187,6 +195,38 @@ export class PdpAdminShell implements AfterViewInit {
     const proximo = !this.menuRecolhido();
     this.menuRecolhido.set(proximo);
     this.salvarEstadoSidebar(proximo);
+  }
+
+  abrirMenuPeloCabecalho(): void {
+    if (this.ehDesktop()) {
+      this.menuRecolhido.set(false);
+      this.salvarEstadoSidebar(false);
+    } else {
+      this.alternarGaveta();
+    }
+  }
+
+  fecharMenuLateral(): void {
+    if (this.gavetaAberta()) {
+      this.fecharGaveta(true);
+      return;
+    }
+    this.menuRecolhido.set(true);
+    this.salvarEstadoSidebar(true);
+    queueMicrotask(() => {
+      this.menuToggleRef()?.nativeElement.focus();
+    });
+  }
+
+  private ehViewportDesktop(): boolean {
+    if (!this.isBrowser) {
+      return false;
+    }
+    try {
+      return Boolean(this.document.defaultView?.matchMedia?.('(min-width: 1024px)').matches);
+    } catch {
+      return false;
+    }
   }
 
   alternarGaveta(): void {

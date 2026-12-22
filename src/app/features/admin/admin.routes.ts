@@ -67,6 +67,13 @@ export const ADMIN_ROUTES: Routes = [
         data: { adminTitle: 'Loja' },
         loadComponent: () => import('./pages/loja/loja').then((m) => m.PdpAdminLojaPage),
       },
+      {
+        path: 'funcionarios',
+        title: 'Funcionários · Admin · Point da Pizza',
+        data: { adminTitle: 'Funcionários' },
+        loadComponent: () =>
+          import('./pages/funcionarios/funcionarios').then((m) => m.PdpAdminFuncionariosPage),
+      },
     ],
   },
 ];
