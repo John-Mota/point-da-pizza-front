@@ -174,6 +174,7 @@ export interface UsuarioLogado {
   endereco: string;
   complemento?: string | null;
   fotoUrl?: string | null;
+  papeis?: string[];
 }
 
 export interface LoginPayload {
