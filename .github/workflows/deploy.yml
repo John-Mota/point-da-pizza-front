@@ -22,5 +22,5 @@ jobs:
             git pull origin main
             docker build -t point-da-pizza-front .
             docker rm -f point-da-pizza-front || true
-            docker run -d --name point-da-pizza-front --restart unless-stopped -p 127.0.0.1:8082:4000 point-da-pizza-front
+            docker run -d --name point-da-pizza-front --restart unless-stopped --env-file /home/ubuntu/point/point-da-pizza-front/.env -p 127.0.0.1:8082:4000 point-da-pizza-front
             docker image prune -f
