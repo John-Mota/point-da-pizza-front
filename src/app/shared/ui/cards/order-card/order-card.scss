@@ -60,4 +60,5 @@
   &__skeleton-btn { height: 40px; width: 124px; border-radius: 12px; }
 }
 
+:host-context([data-theme='dark']) .pdp-order-card__total-value { color: var(--brand); }
 @keyframes pdp-spin { to { transform: rotate(360deg); } }
