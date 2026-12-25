@@ -1,0 +1,21 @@
+<div class="pdp-toast-stack" aria-live="polite" aria-atomic="false">
+  @for (msg of toastService.mensagens(); track msg.id) {
+    <div
+      class="pdp-toast"
+      [class]="'pdp-toast pdp-toast--' + msg.tipo"
+      [attr.role]="msg.tipo === 'erro' ? 'alert' : 'status'"
+    >
+      <span class="pdp-toast__text">{{ msg.texto }}</span>
+      <button
+        type="button"
+        class="pdp-toast__close"
+        aria-label="Fechar aviso"
+        (click)="toastService.fechar(msg.id)"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+</div>

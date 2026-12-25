@@ -1,13 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api';
 import { AuthService } from '../../../core/auth';
 import { criarUsuarioLogado } from '../../../testing';
-import { Login } from './login';
+import { Login, validarRedirectInterno } from './login';
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
@@ -202,6 +202,112 @@ describe('Login', () => {
 
       expect(component.isSubmitting()).toBe(false);
       expect(component.submitError()).toBe('E-mail ou senha inválidos.');
+    });
+  });
+
+  describe('Redirecionamento seguro via query param redirect', () => {
+    it('deve validar apenas caminhos internos iniciados por "/" e rejeitar externos ou "//"', () => {
+      expect(validarRedirectInterno('/admin/pedidos')).toBe('/admin/pedidos');
+      expect(validarRedirectInterno('/admin/produtos?aba=ativos')).toBe(
+        '/admin/produtos?aba=ativos'
+      );
+      expect(validarRedirectInterno('https://evil.com/admin')).toBeNull();
+      expect(validarRedirectInterno('http://evil.com')).toBeNull();
+      expect(validarRedirectInterno('//evil.com/admin')).toBeNull();
+      expect(validarRedirectInterno('/\\evil.com')).toBeNull();
+      expect(validarRedirectInterno('javascript:alert(1)')).toBeNull();
+      expect(validarRedirectInterno('admin/pedidos')).toBeNull();
+      expect(validarRedirectInterno(null)).toBeNull();
+    });
+
+    it('deve navegar para o redirect interno após login bem-sucedido', async () => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [Login],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: {
+                queryParamMap: convertToParamMap({ redirect: '/admin/pedidos' }),
+              },
+            },
+          },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(Login);
+      const localComponent = localFixture.componentInstance;
+      const localAuth = TestBed.inject(AuthService);
+      const localRouter = TestBed.inject(Router);
+      localFixture.detectChanges();
+
+      const navByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+      vi.spyOn(localAuth, 'login').mockReturnValue(
+        of({
+          mensagem: 'OK',
+          usuario: criarUsuarioLogado({ papeis: ['ADMIN'] }),
+          token: 'jwt-admin',
+        })
+      );
+
+      localComponent.loginForm.patchValue({
+        email: 'admin@pointdapizza.com.br',
+        password: 'Pizza123',
+      });
+      localComponent.onSubmit();
+
+      expect(navByUrlSpy).toHaveBeenCalledWith('/admin/pedidos');
+    });
+
+    it('deve ignorar redirect externo ou iniciado por "//" e ir para a home', async () => {
+      for (const destinoInvalido of ['https://evil.com', '//evil.com/admin']) {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+          imports: [Login],
+          providers: [
+            provideRouter([]),
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            {
+              provide: ActivatedRoute,
+              useValue: {
+                snapshot: {
+                  queryParamMap: convertToParamMap({ redirect: destinoInvalido }),
+                },
+              },
+            },
+          ],
+        }).compileComponents();
+
+        const localFixture = TestBed.createComponent(Login);
+        const localComponent = localFixture.componentInstance;
+        const localAuth = TestBed.inject(AuthService);
+        const localRouter = TestBed.inject(Router);
+        localFixture.detectChanges();
+
+        const navSpy = vi.spyOn(localRouter, 'navigate').mockResolvedValue(true);
+        const navByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+        vi.spyOn(localAuth, 'login').mockReturnValue(
+          of({
+            mensagem: 'OK',
+            usuario: criarUsuarioLogado(),
+            token: 'jwt-123',
+          })
+        );
+
+        localComponent.loginForm.patchValue({
+          email: 'cliente@pointdapizza.com.br',
+          password: 'Pizza123',
+        });
+        localComponent.onSubmit();
+
+        expect(navByUrlSpy).not.toHaveBeenCalled();
+        expect(navSpy).toHaveBeenCalledWith(['/']);
+      }
     });
   });
 });

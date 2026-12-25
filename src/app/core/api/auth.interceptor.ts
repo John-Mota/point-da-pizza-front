@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth';
 import { API_BASE_URL } from './api.config';
 
@@ -7,8 +8,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const apiBaseUrl = inject(API_BASE_URL);
   const authService = inject(AuthService);
 
-  const baseLimpa = (apiBaseUrl || '/api').replace(/\/+$/, '');
-  const isApiRequest = req.url.startsWith(baseLimpa) || req.url.startsWith('/api');
+  const baseLimpa = (apiBaseUrl || environment.API_BASE_URL || '/api')
+    .trim()
+    .replace(/\/+$/, '');
+  const isApiRequest =
+    req.url.startsWith(baseLimpa) ||
+    req.url.startsWith('/api') ||
+    req.url.includes('/api/');
   const isAuthEndpoint =
     req.url.endsWith('/auth/login') ||
     req.url.endsWith('/auth/cadastro') ||

@@ -1,5 +1,9 @@
 <pdp-card padding="none">
-  <div class="pdp-order-card__container">
+  <div
+    class="pdp-order-card__container"
+    [class.pdp-order-card__container--board]="modoQuadro()"
+    [class.pdp-order-card__container--novo]="novo()"
+  >
     @if (loading()) {
       <div class="pdp-order-card__header-loading">
         <div class="pdp-skeleton pdp-order-card__skeleton-title"></div>
@@ -13,31 +17,49 @@
         <div class="pdp-skeleton pdp-order-card__skeleton-btn"></div>
       </div>
     } @else {
-      <div class="pdp-order-card__header">
-        <div class="pdp-order-card__number-wrap">
-          <h3 class="pdp-order-card__number">Pedido #{{ pedido().numero }}</h3>
-          <span class="pdp-order-card__time">{{ tempoRelativo() }}</span>
+      <div
+        class="pdp-order-card__body"
+        [class.pdp-order-card__body--clickable]="modoQuadro()"
+        [attr.data-pedido-id]="pedido().id"
+        [attr.role]="modoQuadro() ? 'button' : null"
+        [attr.tabindex]="modoQuadro() ? 0 : null"
+        [attr.aria-label]="modoQuadro() ? 'Abrir detalhes do pedido #' + pedido().numero : null"
+        (click)="onCardBodyClick()"
+        (keydown)="onCardBodyKeydown($event)"
+      >
+        <div class="pdp-order-card__header">
+          <div class="pdp-order-card__number-wrap">
+            <h3 class="pdp-order-card__number">Pedido #{{ pedido().numero }}</h3>
+            @if (novo()) {
+              <span class="pdp-order-card__novo-badge">Novo</span>
+            }
+            <span class="pdp-order-card__time">{{ tempoRelativo() }}</span>
+          </div>
+          <pdp-status-badge [status]="pedido().status" />
         </div>
-        <pdp-status-badge [status]="pedido().status" />
-      </div>
 
-      <div class="pdp-order-card__client-wrap">
-        <span class="pdp-order-card__client-label">Cliente:</span>
-        <strong class="pdp-order-card__client-name">{{ pedido().cliente }}</strong>
-      </div>
+        <div class="pdp-order-card__client-wrap">
+          <span class="pdp-order-card__client-label">Cliente:</span>
+          <strong class="pdp-order-card__client-name">{{ pedido().cliente }}</strong>
+        </div>
 
-      <div class="pdp-order-card__items-section">
-        <ul class="pdp-order-card__items-list">
-          @for (item of pedido().itens; track item.nome) {
-            <li class="pdp-order-card__item">
-              <span class="pdp-order-card__item-qty">{{ item.quantidade }}×</span>
-              <span class="pdp-order-card__item-name">{{ item.nome }}</span>
-              @if (item.opcoes && item.opcoes.length > 0) {
-                <span class="pdp-order-card__item-options">({{ item.opcoes.join(', ') }})</span>
+        @if (modoQuadro()) {
+          <p class="pdp-order-card__summary">{{ resumoItens() }}</p>
+        } @else {
+          <div class="pdp-order-card__items-section">
+            <ul class="pdp-order-card__items-list">
+              @for (item of pedido().itens; track item.nome) {
+                <li class="pdp-order-card__item">
+                  <span class="pdp-order-card__item-qty">{{ item.quantidade }}×</span>
+                  <span class="pdp-order-card__item-name">{{ item.nome }}</span>
+                  @if (item.opcoes && item.opcoes.length > 0) {
+                    <span class="pdp-order-card__item-options">({{ item.opcoes.join(', ') }})</span>
+                  }
+                </li>
               }
-            </li>
-          }
-        </ul>
+            </ul>
+          </div>
+        }
       </div>
 
       <div class="pdp-order-card__footer">
@@ -47,16 +69,18 @@
         </div>
 
         <div class="pdp-order-card__actions">
-          <button
-            pButton
-            pRipple
-            type="button"
-            class="pdp-order-card__btn pdp-order-card__btn--ghost"
-            [attr.aria-label]="'Ver detalhes do pedido #' + pedido().numero"
-            (click)="onDetailsClick()"
-          >
-            Ver detalhes
-          </button>
+          @if (!modoQuadro()) {
+            <button
+              pButton
+              pRipple
+              type="button"
+              class="pdp-order-card__btn pdp-order-card__btn--ghost"
+              [attr.aria-label]="'Ver detalhes do pedido #' + pedido().numero"
+              (click)="onDetailsClick()"
+            >
+              Ver detalhes
+            </button>
+          }
 
           @if (podeAvancar()) {
             <button
@@ -64,10 +88,17 @@
               pRipple
               type="button"
               class="pdp-order-card__btn pdp-order-card__btn--advance"
+              [disabled]="avancando()"
+              [attr.aria-busy]="avancando()"
               [attr.aria-label]="proximoRotulo() + ' do pedido #' + pedido().numero"
-              (click)="onAdvanceClick()"
+              (click)="onAdvanceClick($event)"
             >
-              {{ proximoRotulo() }}
+              @if (avancando()) {
+                <span class="pdp-order-card__spinner" aria-hidden="true"></span>
+                <span>Atualizando...</span>
+              } @else {
+                <span>{{ proximoRotulo() }}</span>
+              }
             </button>
           }
         </div>

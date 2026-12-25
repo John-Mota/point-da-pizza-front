@@ -1,0 +1,224 @@
+<a href="#admin-conteudo" class="adm-skip" (click)="pularParaConteudo($event)">
+  Pular para o conteúdo
+</a>
+
+<div class="adm-shell">
+  @if (gavetaAberta()) {
+    <div class="adm-backdrop" aria-hidden="true" (click)="fecharGaveta(true)"></div>
+  }
+
+  <aside
+    id="pdp-admin-sidebar"
+    class="adm-side"
+    [class.is-collapsed]="menuRecolhido()"
+    [class.is-open]="gavetaAberta()"
+    [cdkTrapFocus]="gavetaAberta()"
+    [cdkTrapFocusAutoCapture]="gavetaAberta()"
+    [attr.role]="gavetaAberta() ? 'dialog' : null"
+    [attr.aria-modal]="gavetaAberta() ? 'true' : null"
+    [attr.aria-label]="gavetaAberta() ? 'Menu do admin' : null"
+  >
+    <div class="adm-brand">
+      <a
+        routerLink="/admin/pedidos"
+        class="adm-brand-link"
+        aria-label="Point da Pizza — Painel administrativo"
+        (click)="aoNavegarPeloMenu()"
+      >
+        @if (!erroLogo()) {
+          <img
+            src="/img/logo.png"
+            alt=""
+            width="34"
+            height="30"
+            class="adm-logo"
+            (error)="erroLogo.set(true)"
+          />
+        } @else {
+          <span class="adm-logo-fallback" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2 20 19a15 15 0 0 1-16 0L12 2Z" />
+              <circle cx="12" cy="11" r="1.2" fill="currentColor" />
+              <circle cx="9.5" cy="15" r="1.2" fill="currentColor" />
+              <circle cx="14.5" cy="15" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+        }
+        <span class="adm-brand-txt">
+          <span class="adm-brand-name">Point da Pizza</span>
+          <span class="adm-brand-tag">Admin</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="adm-icon-btn adm-close"
+        aria-label="Fechar menu"
+        title="Fechar menu"
+        (click)="fecharMenuLateral()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="adm-nav" aria-label="Menu do admin">
+      <ul class="adm-nav-list">
+        @for (item of itensMenu; track item.id) {
+          <li>
+            <a
+              [routerLink]="item.rota"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              class="adm-link"
+              (click)="aoNavegarPeloMenu()"
+            >
+              <span class="adm-ico" aria-hidden="true">
+                @switch (item.id) {
+                  @case ('pedidos') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                      <rect x="9" y="3" width="6" height="4" rx="1" />
+                      <path d="M9 12h6M9 16h4" />
+                    </svg>
+                  }
+                  @case ('produtos') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2 20 7v10l-8 5-8-5V7l8-5Z" />
+                      <path d="M12 22V12M20 7l-8 5-8-5" />
+                    </svg>
+                  }
+                  @case ('destaques') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+                    </svg>
+                  }
+                  @case ('loja') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 9 5 4h14l2 5" />
+                      <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+                      <path d="M5 12v8h14v-8M9 20v-5h6v5" />
+                    </svg>
+                  }
+                  @case ('funcionarios') {
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M19 8v6M16 11h6" />
+                    </svg>
+                  }
+                }
+              </span>
+              <span class="adm-lbl">{{ item.rotulo }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+
+  <div class="adm-work">
+    <header class="adm-hdr">
+      <div class="adm-bar">
+        <div class="adm-bar-g adm-bar-l">
+          <button
+            #menuToggleBtn
+            type="button"
+            class="adm-icon-btn adm-menu-btn"
+            [class.is-desktop-visible]="menuRecolhido()"
+            [attr.aria-expanded]="menuVisivel()"
+            aria-controls="pdp-admin-sidebar"
+            aria-label="Abrir menu"
+            title="Abrir menu"
+            (click)="abrirMenuPeloCabecalho()"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+
+          <span class="adm-title">{{ tituloPagina() }}</span>
+        </div>
+
+        <div class="adm-bar-g">
+          <a routerLink="/" class="adm-pill" aria-label="Ver cardápio" title="Ver cardápio">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <path d="M15 3h6v6M10 14 21 3" />
+            </svg>
+            <span class="adm-sm-show">Ver cardápio</span>
+          </a>
+
+          <button
+            type="button"
+            class="adm-icon-btn"
+            [attr.aria-label]="themeService.isDark() ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+            [attr.aria-pressed]="themeService.isDark()"
+            [title]="themeService.isDark() ? 'Tema claro' : 'Tema escuro'"
+            (click)="alternarTema()"
+          >
+            @if (themeService.isDark()) {
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+              </svg>
+            }
+          </button>
+
+          <div #userMenuWrap class="adm-usr">
+            <button
+              #userMenuBtn
+              type="button"
+              class="adm-pill adm-usr-btn"
+              aria-haspopup="menu"
+              aria-controls="pdp-admin-user-menu"
+              [attr.aria-expanded]="menuUsuarioAberto()"
+              aria-label="Menu do usuário"
+              (click)="alternarMenuUsuario()"
+            >
+              <span class="adm-avatar" aria-hidden="true">{{ iniciaisUsuario() }}</span>
+              <span class="adm-sm-show adm-usr-name">{{ nomeUsuario() }}</span>
+              <svg class="adm-sm-show adm-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            @if (menuUsuarioAberto()) {
+              <div id="pdp-admin-user-menu" class="adm-drop" role="menu" aria-label="Opções da conta">
+                <div class="adm-drop-meta">
+                  <span class="adm-drop-name">{{ nomeUsuario() }}</span>
+                  @if (authService.usuario()?.email) {
+                    <span class="adm-drop-mail">{{ authService.usuario()?.email }}</span>
+                  }
+                </div>
+                <div class="adm-div" role="separator"></div>
+                <button type="button" role="menuitem" class="adm-logout" (click)="sair()">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5M21 12H9" />
+                  </svg>
+                  <span>Sair</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (modoDevSemLogin) {
+        <div class="adm-dev" role="status">Modo desenvolvimento: acesso sem login</div>
+      }
+    </header>
+
+    <main #mainConteudo id="admin-conteudo" class="adm-main" tabindex="-1">
+      <div class="adm-inner">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+</div>

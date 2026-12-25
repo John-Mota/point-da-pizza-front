@@ -142,12 +142,14 @@ export interface ItemPedido {
 export interface Pedido {
   id: string;
   numero: string;
+  usuarioId?: string | null;
   cliente: string;
-  telefone?: string;
-  tipoEntrega?: TipoEntrega;
-  endereco?: string;
-  formaPagamento?: string;
-  trocoPara?: number;
+  telefone?: string | null;
+  tipoEntrega?: TipoEntrega | null;
+  endereco?: string | null;
+  complemento?: string | null;
+  formaPagamento?: string | null;
+  trocoPara?: number | null;
   itens: ItemPedido[];
   total: number;
   status: StatusPedido;
@@ -174,6 +176,7 @@ export interface UsuarioLogado {
   endereco: string;
   complemento?: string | null;
   fotoUrl?: string | null;
+  papeis?: string[];
 }
 
 export interface LoginPayload {

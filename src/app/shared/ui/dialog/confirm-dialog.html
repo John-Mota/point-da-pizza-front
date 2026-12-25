@@ -1,0 +1,40 @@
+@if (dialogService.ativo(); as dlg) {
+  <div
+    class="pdp-dlg-backdrop"
+    (click)="dialogService.responder(false)"
+  >
+    <div
+      class="pdp-dlg"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="pdp-confirm-dlg-title"
+      aria-describedby="pdp-confirm-dlg-desc"
+      cdkTrapFocus
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="pdp-confirm-dlg-title" class="pdp-dlg__title">{{ dlg.titulo }}</h2>
+      <p id="pdp-confirm-dlg-desc" class="pdp-dlg__msg">{{ dlg.mensagem }}</p>
+
+      <div class="pdp-dlg__actions">
+        <button
+          #cancelBtn
+          type="button"
+          class="pdp-dlg__btn pdp-dlg__btn--safe"
+          (click)="dialogService.responder(false)"
+        >
+          {{ dlg.textoCancelar }}
+        </button>
+
+        <button
+          type="button"
+          class="pdp-dlg__btn"
+          [class.pdp-dlg__btn--danger]="dlg.variante === 'perigo'"
+          [class.pdp-dlg__btn--primary]="dlg.variante !== 'perigo'"
+          (click)="dialogService.responder(true)"
+        >
+          {{ dlg.textoConfirmar }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -113,13 +113,13 @@
   font-weight: 600;
   color: var(--text-muted);
 }
-.pdp-loja-header__icon-btn,
-.pdp-loja-header__icon-btn.p-button {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-full);
+.pdp-loja-header__icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--surface-subtle);
+  background: transparent;
   color: var(--text);
   display: inline-flex;
   align-items: center;
@@ -127,37 +127,41 @@
   cursor: pointer;
   text-decoration: none;
   padding: 0;
-  overflow: hidden;
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 .pdp-loja-header__icon-btn .pi {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   line-height: 1;
   color: inherit;
 }
 .pdp-loja-header__icon-btn:hover,
-.pdp-loja-header__icon-btn.p-button:hover,
-.pdp-loja-header__icon-btn--active,
-.pdp-loja-header__icon-btn--active.p-button {
+.pdp-loja-header__icon-btn--active {
   background: var(--surface-hover);
   border-color: var(--brand);
   color: var(--text);
 }
-.pdp-loja-header__whatsapp-btn,
-.pdp-loja-header__whatsapp-btn.p-button {
+.pdp-loja-header__user-btn {
+  overflow: hidden;
+}
+.pdp-loja-header__whatsapp-btn {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 38%, var(--border));
+}
+.pdp-loja-header__whatsapp-btn:hover {
   background: var(--success);
   color: var(--success-contrast);
   border-color: var(--success);
 }
-.pdp-loja-header__whatsapp-btn:hover,
-.pdp-loja-header__whatsapp-btn.p-button:hover {
-  background: var(--success);
-  color: var(--success-contrast);
-  border-color: var(--success);
-  filter: brightness(1.08);
+:host-context([data-theme='dark']) .pdp-loja-header__whatsapp-btn {
+  color: #4ade80;
+}
+:host-context([data-theme='dark']) .pdp-loja-header__whatsapp-btn:hover {
+  color: #ffffff;
 }
 .pdp-loja-header__user-wrap {
   position: relative;
@@ -166,7 +170,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  min-width: 180px;
+  min-width: 220px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -176,10 +180,11 @@
 }
 .pdp-loja-header__user-item {
   width: 100%;
+  min-height: 40px;
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: 10px var(--space-12);
+  padding: 8px var(--space-12);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -187,9 +192,18 @@
   font: 500 0.875rem var(--font-body);
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
 }
 .pdp-loja-header__user-item:hover {
   background: var(--surface-hover);
+  color: var(--text);
+}
+.pdp-loja-header__user-item--primary {
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+:host-context([data-theme='dark']) .pdp-loja-header__user-item--primary {
+  color: var(--brand);
 }
 .pdp-loja-header__user-item--logout {
   color: var(--status-canceled);

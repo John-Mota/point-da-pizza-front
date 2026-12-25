@@ -40,6 +40,22 @@ export function mapearErroHttp(erro: unknown): ApiError {
       };
     }
 
+    if (erro.status === 401) {
+      return {
+        status: 401,
+        mensagem: mensagemCorpo || 'Sessão expirada ou não autenticada. Faça login novamente.',
+        ...(camposExtraidos ? { campos: camposExtraidos } : {}),
+      };
+    }
+
+    if (erro.status === 403) {
+      return {
+        status: 403,
+        mensagem: mensagemCorpo || 'Você não tem permissão para acessar este recurso.',
+        ...(camposExtraidos ? { campos: camposExtraidos } : {}),
+      };
+    }
+
     if (erro.status === 404) {
       return {
         status: 404,
@@ -109,7 +125,18 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     ? fluxo$.pipe(
         retry({
           count: 1,
-          delay: () => timer(retryDelayMs),
+          delay: (erro: unknown) => {
+            if (
+              erro instanceof HttpErrorResponse &&
+              erro.status >= 400 &&
+              erro.status < 500 &&
+              erro.status !== 408 &&
+              erro.status !== 429
+            ) {
+              return throwError(() => erro);
+            }
+            return timer(retryDelayMs);
+          },
         })
       )
     : fluxo$;

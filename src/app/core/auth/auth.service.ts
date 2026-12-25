@@ -35,6 +35,9 @@ export class AuthService {
   /** Indica se o cliente está online (conectado e com sessão autenticada). */
   readonly estaOnline = computed<boolean>(() => this.redeOnline() && this.usuario() !== null);
 
+  /** Indica se o usuário autenticado possui papel de administrador. */
+  readonly ehAdmin = computed<boolean>(() => this.possuiPapel('ADMIN'));
+
   constructor() {
     if (this.isBrowser) {
       const win = this.document.defaultView;
@@ -77,8 +80,13 @@ export class AuthService {
 
     return this.http.post<LoginResponse>(url, payload).pipe(
       tap((resposta) => {
+        const papeis = this.extrairPapeisResposta(resposta);
         if (resposta.usuario) {
-          this.definirSessao(resposta.usuario, resposta.token, persistirLocal);
+          const usuarioComPapeis: UsuarioLogado = {
+            ...resposta.usuario,
+            ...(papeis ? { papeis } : {}),
+          };
+          this.definirSessao(usuarioComPapeis, resposta.token, persistirLocal);
         } else if (resposta.token) {
           this.definirToken(resposta.token, persistirLocal);
         }
@@ -110,6 +118,7 @@ export class AuthService {
 
   definirSessao(usuario: UsuarioLogado, token?: string, persistirLocal = true): void {
     const telefoneBruto = (usuario.telefone ?? '').trim();
+    const papeis = this.normalizarPapeis(usuario.papeis);
     const normalizado: UsuarioLogado = {
       nome: (usuario.nome ?? '').trim(),
       telefone: formatarTelefoneBr(telefoneBruto) || telefoneBruto,
@@ -117,12 +126,27 @@ export class AuthService {
       endereco: (usuario.endereco ?? '').trim(),
       complemento: usuario.complemento?.trim() || undefined,
       fotoUrl: usuario.fotoUrl?.trim() || undefined,
+      ...(papeis ? { papeis } : {}),
     };
     this.usuario.set(normalizado);
     this.salvarSessao(normalizado, persistirLocal);
     if (token !== undefined) {
       this.definirToken(token, persistirLocal);
     }
+  }
+
+  possuiPapel(papel: string): boolean {
+    const alvo = this.normalizarNomePapel(papel);
+    if (!alvo) {
+      return false;
+    }
+    const papeisUsuario = this.usuario()?.papeis;
+    const lista =
+      Array.isArray(papeisUsuario) && papeisUsuario.length > 0
+        ? papeisUsuario
+        : (this.extrairPapeisDoToken(this.token()) ?? []);
+
+    return lista.some((item) => this.normalizarNomePapel(item) === alvo);
   }
 
   atualizarPerfil(dados: Partial<UsuarioLogado>): void {
@@ -186,6 +210,7 @@ export class AuthService {
       }
       const lido = JSON.parse(bruto) as Partial<UsuarioLogado>;
       if (lido && typeof lido.nome === 'string' && lido.nome.trim()) {
+        const papeis = this.normalizarPapeis(lido.papeis);
         return {
           nome: lido.nome.trim(),
           telefone: (lido.telefone ?? '').trim(),
@@ -193,6 +218,7 @@ export class AuthService {
           endereco: (lido.endereco ?? '').trim(),
           complemento: lido.complemento ?? undefined,
           fotoUrl: lido.fotoUrl ?? undefined,
+          ...(papeis ? { papeis } : {}),
         };
       }
       return null;
@@ -213,6 +239,97 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  private normalizarNomePapel(papel: unknown): string {
+    if (typeof papel !== 'string') {
+      return '';
+    }
+    return papel.trim().toUpperCase().replace(/^ROLE_/, '');
+  }
+
+  private extrairPapeisResposta(resposta: LoginResponse): string[] | undefined {
+    const respObj = resposta as unknown as Record<string, unknown>;
+    const userObj =
+      resposta.usuario && typeof resposta.usuario === 'object'
+        ? (resposta.usuario as unknown as Record<string, unknown>)
+        : undefined;
+
+    const doUsuario = this.extrairPapeisDeObjeto(userObj);
+    if (doUsuario && doUsuario.length > 0) {
+      return doUsuario;
+    }
+
+    const daResposta = this.extrairPapeisDeObjeto(respObj);
+    if (daResposta && daResposta.length > 0) {
+      return daResposta;
+    }
+
+    const doToken = this.extrairPapeisDoToken(resposta.token);
+    if (doToken && doToken.length > 0) {
+      return doToken;
+    }
+
+    return doUsuario;
+  }
+
+  private extrairPapeisDeObjeto(obj: Record<string, unknown> | undefined): string[] | undefined {
+    if (!obj) {
+      return undefined;
+    }
+    const chavesLista = ['papeis', 'roles', 'groups', 'grupos', 'authorities'];
+    for (const chave of chavesLista) {
+      const normalizados = this.normalizarPapeis(obj[chave]);
+      if (normalizados) {
+        return normalizados;
+      }
+    }
+    const chavesUnicas = ['papel', 'role', 'perfil'];
+    for (const chave of chavesUnicas) {
+      const valor = obj[chave];
+      if (typeof valor === 'string' && valor.trim()) {
+        return [valor.trim()];
+      }
+    }
+    return undefined;
+  }
+
+  private extrairPapeisDoToken(token: string | null | undefined): string[] | undefined {
+    if (!token) {
+      return undefined;
+    }
+    const partes = token.split('.');
+    if (partes.length < 2) {
+      return undefined;
+    }
+    try {
+      const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const decodificado =
+        typeof atob === 'function'
+          ? atob(padded)
+          : (globalThis as { Buffer?: { from(s: string, enc: string): { toString(enc: string): string } } })
+              .Buffer?.from(padded, 'base64')
+              .toString('utf-8');
+      if (!decodificado) {
+        return undefined;
+      }
+      const payload = JSON.parse(decodificado) as Record<string, unknown>;
+      return this.extrairPapeisDeObjeto(payload);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private normalizarPapeis(papeis: unknown): string[] | undefined {
+    if (!Array.isArray(papeis)) {
+      return undefined;
+    }
+    const validos = papeis
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    return validos;
   }
 
   private salvarSessao(usuario: UsuarioLogado, persistirLocal = true): void {

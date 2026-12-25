@@ -1,13 +1,14 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  Injectable,
   inject,
   makeEnvironmentProviders,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Title, provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
+import { RouterStateSnapshot, TitleStrategy, provideRouter } from '@angular/router';
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 import { PRIME_NG_CONFIG, PrimeNG, PrimeNGConfigType } from 'primeng/config';
@@ -43,10 +44,21 @@ const primeNgConfig: PrimeNGConfigType = {
   },
 };
 
+@Injectable({ providedIn: 'root' })
+class PdpTitleStrategy extends TitleStrategy {
+  private readonly title = inject(Title);
+
+  override updateTitle(snapshot: RouterStateSnapshot): void {
+    const tituloRota = this.buildTitle(snapshot);
+    this.title.setTitle(tituloRota || 'Point da Pizza');
+  }
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    { provide: TitleStrategy, useClass: PdpTitleStrategy },
     { provide: API_BASE_URL, useFactory: () => environment.API_BASE_URL },
     provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
     provideClientHydration(withNoHttpTransferCache()),
