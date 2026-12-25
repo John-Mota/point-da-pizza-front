@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 jobs:
   deploy:
@@ -21,5 +20,7 @@ jobs:
             set -e
             cd /home/ubuntu/point/point-da-pizza-front
             git pull origin main
-            docker compose up -d --build
+            docker build -t point-da-pizza-front .
+            docker rm -f point-da-pizza-front || true
+            docker run -d --name point-da-pizza-front --restart unless-stopped -p 127.0.0.1:8082:4000 point-da-pizza-front
             docker image prune -f
