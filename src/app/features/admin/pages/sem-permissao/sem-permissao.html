@@ -1,0 +1,35 @@
+<main class="pdp-admin-sem-permissao" id="admin-conteudo" tabindex="-1">
+  <div class="pdp-admin-sem-permissao__panel">
+    <pdp-admin-page-header
+      titulo="Sem permissão"
+      descricao="Sua conta atual não tem autorização para acessar o painel administrativo."
+    />
+
+    <div class="pdp-admin-sem-permissao__body">
+      <div class="pdp-admin-sem-permissao__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+
+      <p class="pdp-admin-sem-permissao__text">
+        O acesso a esta área é restrito a usuários com perfil de administrador. Caso acredite que
+        isso seja um engano, entre com uma conta autorizada.
+      </p>
+
+      <div class="pdp-admin-sem-permissao__actions">
+        <a routerLink="/" class="pdp-admin-sem-permissao__btn pdp-admin-sem-permissao__btn--primary">
+          Voltar ao cardápio
+        </a>
+        <button
+          type="button"
+          class="pdp-admin-sem-permissao__btn pdp-admin-sem-permissao__btn--secondary"
+          (click)="trocarConta()"
+        >
+          Entrar com outra conta
+        </button>
+      </div>
+    </div>
+  </div>
+</main>

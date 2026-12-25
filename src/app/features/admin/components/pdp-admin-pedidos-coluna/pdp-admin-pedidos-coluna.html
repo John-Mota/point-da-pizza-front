@@ -1,0 +1,45 @@
+<section
+  class="col"
+  [class]="'col col--' + status()"
+  [attr.aria-labelledby]="'col-hdr-' + status()"
+>
+  <header class="col-hdr">
+    <h2 class="col-title" [id]="'col-hdr-' + status()">
+      <span class="col-dot" aria-hidden="true"></span>
+      <span class="col-name">{{ titulo() }}</span>
+      <span class="col-cnt">{{ pedidos().length }}</span>
+    </h2>
+    @if (somenteLeitura()) {
+      <span class="col-ro">Somente leitura</span>
+    }
+  </header>
+
+  <div class="col-body">
+    @if (carregando()) {
+      @for (item of skeletonItens; track item) {
+        <div class="col-card">
+          <pdp-order-card [pedido]="skeletonBase" [loading]="true" [modoQuadro]="true" />
+        </div>
+      }
+    } @else if (pedidos().length === 0) {
+      <div class="col-empty">
+        <p class="col-empty-title">Nenhum pedido aqui</p>
+        <p class="col-empty-desc">Pedidos nesta etapa aparecerão aqui.</p>
+      </div>
+    } @else {
+      @for (pedido of pedidos(); track pedido.id) {
+        <div class="col-card col-card--enter">
+          <pdp-order-card
+            [pedido]="paraCard(pedido)"
+            [agora]="agora()"
+            [modoQuadro]="true"
+            [avancando]="idsAvancando().has(pedido.id)"
+            [novo]="idsNovos().has(pedido.id)"
+            (advance)="avancar.emit(pedido)"
+            (abrirDetalhe)="abrirDetalhe.emit($event)"
+          />
+        </div>
+      }
+    }
+  </div>
+</section>

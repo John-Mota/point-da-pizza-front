@@ -3,6 +3,7 @@ const obtenerEnv = (): Record<string, string | undefined> =>
 
 export const environment = {
   production: false,
+  permitirAdminSemLogin: true,
   get API_BASE_URL(): string {
     return obtenerEnv()['API_BASE_URL'] ?? '';
   },

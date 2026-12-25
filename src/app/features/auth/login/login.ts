@@ -15,7 +15,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { RippleModule } from 'primeng/ripple';
@@ -25,6 +25,25 @@ import { LoginPayload } from '../../../shared/models';
 import { PdpCard } from '../../../shared/ui/cards';
 
 export type LoginType = 'email' | 'phone';
+
+export function validarRedirectInterno(destino: string | null | undefined): string | null {
+  if (!destino) {
+    return null;
+  }
+  const limpo = destino.trim();
+  if (!limpo.startsWith('/') || limpo.startsWith('//') || limpo.startsWith('/\\')) {
+    return null;
+  }
+  try {
+    const url = new URL(limpo, 'http://localhost');
+    if (url.origin !== 'http://localhost') {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return limpo;
+}
 
 export function passwordValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value || '';
@@ -51,6 +70,7 @@ export function passwordValidator(control: AbstractControl): ValidationErrors | 
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -177,7 +197,16 @@ export class Login {
           this.submitSuccess.set(
             resposta.mensagem || `Autenticação efetuada com sucesso para ${identifier}!`
           );
-          void this.router.navigate(['/']);
+          const destinoSeguro = validarRedirectInterno(
+            this.route.snapshot.queryParamMap.get('redirect')
+          );
+          if (destinoSeguro) {
+            void this.router.navigateByUrl(destinoSeguro);
+          } else if (this.authService.ehAdmin()) {
+            void this.router.navigate(['/admin']);
+          } else {
+            void this.router.navigate(['/']);
+          }
         },
         error: (err: unknown) => {
           this.isSubmitting.set(false);

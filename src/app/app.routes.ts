@@ -14,6 +14,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/styleguide/styleguide').then((m) => m.Styleguide),
   },
   {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
+  {
     path: 'home',
     pathMatch: 'full',
     redirectTo: '',

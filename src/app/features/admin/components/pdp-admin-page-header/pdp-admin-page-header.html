@@ -1,0 +1,11 @@
+<div class="pdp-admin-page-header">
+  <div class="pdp-admin-page-header__heading">
+    <h1 class="pdp-admin-page-header__title" tabindex="-1">{{ titulo() }}</h1>
+    @if (descricao()) {
+      <p class="pdp-admin-page-header__description">{{ descricao() }}</p>
+    }
+  </div>
+  <div class="pdp-admin-page-header__actions">
+    <ng-content />
+  </div>
+</div>

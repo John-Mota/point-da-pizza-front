@@ -88,9 +88,7 @@ describe('authInterceptor & errorInterceptor', () => {
     });
 
     expect(authService.estaAutenticado()).toBe(true);
-    expect(authService.usuario()?.fotoUrl).toBe(
-      'https://res.cloudinary.com/demo/image/upload/point-da-pizza/usuarios/maria.jpg'
-    );
+    expect(authService.usuario()?.fotoUrl).toBe('https://res.cloudinary.com/demo/image/upload/point-da-pizza/usuarios/maria.jpg');
     expect(sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe('jwt-token-sessao');
     expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
   });
@@ -104,7 +102,7 @@ describe('authInterceptor & errorInterceptor', () => {
         mensagem: 'Dados inválidos no cadastro.',
         campos: [{ campo: 'email', mensagem: 'Este e-mail já está cadastrado' }],
       },
-      { status: 409, statusText: 'Conflict' }
+      { status: 409, statusText: 'Conflict' },
     );
 
     await expect(promessa).rejects.toEqual({
@@ -130,9 +128,7 @@ describe('authInterceptor & errorInterceptor', () => {
     } satisfies ApiError);
 
     const p500 = firstValueFrom(http.post('/api/erro-interno', {}));
-    httpMock
-      .expectOne('/api/erro-interno')
-      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    httpMock.expectOne('/api/erro-interno').flush(null, { status: 500, statusText: 'Internal Server Error' });
     await expect(p500).rejects.toEqual({
       status: 500,
       mensagem: 'Erro interno no servidor. Tente novamente em instantes.',

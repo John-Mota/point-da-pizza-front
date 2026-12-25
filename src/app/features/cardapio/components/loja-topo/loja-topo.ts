@@ -3,17 +3,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
   OnInit,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { AvatarModule } from 'primeng/avatar';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
 import { TagModule } from 'primeng/tag';
@@ -43,7 +46,7 @@ const ORDEM_DIAS_SEMANA: readonly DiaSemana[] = [1, 2, 3, 4, 5, 6, 0];
 @Component({
   selector: 'pdp-loja-topo',
   standalone: true,
-  imports: [ButtonModule, AvatarModule, TagModule, RippleModule],
+  imports: [RouterLink, ButtonModule, TagModule, RippleModule],
   templateUrl: './loja-topo.html',
   styleUrl: './loja-topo.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,11 +62,15 @@ export class PdpLojaTopo implements OnInit {
 
   protected readonly themeService = inject(ThemeService);
   protected readonly whatsappService = inject(WhatsappService);
-  private readonly authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly clockService = inject(ClockService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
+
+  private readonly userWrapRef = viewChild<ElementRef<HTMLElement>>('userWrap');
+  private avisoFechadoExibido = false;
 
   readonly painelAberto = signal<boolean>(false);
   readonly menuUsuarioAberto = signal<boolean>(false);
@@ -71,9 +78,14 @@ export class PdpLojaTopo implements OnInit {
   readonly erroFotoUsuario = signal<boolean>(false);
   readonly agora = signal<Date>(this.clockService.now());
 
-  readonly fotoUsuarioEfetiva = computed<string | null>(
-    () => this.usuarioFotoUrl() ?? this.authService.usuario()?.fotoUrl ?? null
-  );
+  readonly estaLogado = computed<boolean>(() => this.authService.estaAutenticado());
+
+  readonly fotoUsuarioEfetiva = computed<string | null>(() => {
+    if (!this.estaLogado()) {
+      return null;
+    }
+    return this.usuarioFotoUrl() ?? this.authService.usuario()?.fotoUrl ?? null;
+  });
 
   readonly temHorarios = computed<boolean>(() => (this.loja()?.horarios?.length ?? 0) > 0);
 
@@ -132,10 +144,28 @@ export class PdpLojaTopo implements OnInit {
     });
   });
 
+  constructor() {
+    effect(() => {
+      const dados = this.loja();
+      const temHorarios = this.temHorarios();
+      const status = this.statusLoja();
+
+      untracked(() => {
+        if (!this.isBrowser || this.avisoFechadoExibido || !dados || !temHorarios) {
+          return;
+        }
+        this.avisoFechadoExibido = true;
+        if (!status.aberta) {
+          this.painelAberto.set(true);
+        }
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.atualizarRelogio();
 
-    if (isPlatformBrowser(this.platformId)) {
+    if (this.isBrowser) {
       const timerId = setInterval(() => {
         this.atualizarRelogio();
       }, 60_000);
@@ -152,6 +182,18 @@ export class PdpLojaTopo implements OnInit {
       this.painelAberto.set(false);
     }
     if (this.menuUsuarioAberto()) {
+      this.menuUsuarioAberto.set(false);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  aoClicarFora(event: MouseEvent): void {
+    if (!this.menuUsuarioAberto()) {
+      return;
+    }
+    const alvo = event.target as Node | null;
+    const wrap = this.userWrapRef()?.nativeElement;
+    if (wrap && alvo && !wrap.contains(alvo)) {
       this.menuUsuarioAberto.set(false);
     }
   }

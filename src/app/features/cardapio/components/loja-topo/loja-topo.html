@@ -44,15 +44,10 @@
         }
       </div>
 
-      <!-- Canto direito: Ícone WhatsApp, Informações da pizzaria (PopUp) e Usuário -->
+      <!-- Canto direito: WhatsApp e Usuário -->
       <div class="pdp-loja-header__right">
-        <!-- 1. Ícone do WhatsApp (PrimeNG pButton), exibido apenas quando disponível -->
         @if (whatsappDisponivel()) {
           <a
-            pButton
-            pRipple
-            [rounded]="true"
-            severity="success"
             [href]="whatsappUrl()"
             target="_blank"
             rel="noopener noreferrer"
@@ -64,37 +59,9 @@
           </a>
         }
 
-        <!-- 2. Ícone de Informações da Pizzaria (PrimeNG pButton abre PopUp quando dados da loja existem) -->
-        @if (dados) {
+        <div #userWrap class="pdp-loja-header__user-wrap">
           <button
-            pButton
-            pRipple
             type="button"
-            [rounded]="true"
-            severity="secondary"
-            [outlined]="!painelAberto()"
-            class="pdp-loja-header__icon-btn pdp-loja-header__info-toggle"
-            [class.pdp-loja-header__icon-btn--active]="painelAberto()"
-            (click)="alternarPainelInfo()"
-            [attr.aria-expanded]="painelAberto()"
-            aria-haspopup="dialog"
-            aria-controls="pdp-loja-info-painel"
-            aria-label="Informações da pizzaria"
-            title="Informações da pizzaria"
-          >
-            <i class="pi pi-info-circle" aria-hidden="true"></i>
-          </button>
-        }
-
-        <!-- 3. Ícone de Usuário (foto caso tenha + menu Configurar e Sair) -->
-        <div class="pdp-loja-header__user-wrap">
-          <button
-            pButton
-            pRipple
-            type="button"
-            [rounded]="true"
-            severity="secondary"
-            [outlined]="!menuUsuarioAberto()"
             class="pdp-loja-header__icon-btn pdp-loja-header__user-btn"
             [class.pdp-loja-header__icon-btn--active]="menuUsuarioAberto()"
             (click)="alternarMenuUsuario()"
@@ -125,54 +92,105 @@
             [hidden]="!menuUsuarioAberto()"
             aria-label="Opções do usuário"
           >
-            <button
-              pButton
-              pRipple
-              type="button"
-              [text]="true"
-              severity="secondary"
-              role="menuitem"
-              class="pdp-loja-header__user-item"
-              (click)="aoClicarConfigurar()"
-            >
-              <i class="pi pi-cog" aria-hidden="true"></i>
-              <span>Configurar</span>
-            </button>
+            @if (estaLogado()) {
+              <button
+                type="button"
+                role="menuitem"
+                class="pdp-loja-header__user-item"
+                (click)="aoClicarConfigurar()"
+              >
+                <i class="pi pi-cog" aria-hidden="true"></i>
+                <span>Configurar</span>
+              </button>
 
-            <button
-              pButton
-              pRipple
-              type="button"
-              [text]="true"
-              severity="secondary"
-              role="menuitem"
-              class="pdp-loja-header__user-item"
-              (click)="alternarTema()"
-            >
-              <i
-                class="pi"
-                [class.pi-sun]="themeService.isDark()"
-                [class.pi-moon]="!themeService.isDark()"
-                aria-hidden="true"
-              ></i>
-              <span>{{ themeService.isDark() ? 'Tema claro' : 'Tema escuro' }}</span>
-            </button>
+              @if (dados) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="pdp-loja-header__user-item pdp-loja-header__info-toggle"
+                  (click)="alternarPainelInfo()"
+                >
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <span>Informações da pizzaria</span>
+                </button>
+              }
 
-            <div class="pdp-loja-header__user-divider" role="separator"></div>
+              <button
+                type="button"
+                role="menuitem"
+                class="pdp-loja-header__user-item"
+                (click)="alternarTema()"
+              >
+                <i
+                  class="pi"
+                  [class.pi-sun]="themeService.isDark()"
+                  [class.pi-moon]="!themeService.isDark()"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ themeService.isDark() ? 'Tema claro' : 'Tema escuro' }}</span>
+              </button>
 
-            <button
-              pButton
-              pRipple
-              type="button"
-              [text]="true"
-              severity="danger"
-              role="menuitem"
-              class="pdp-loja-header__user-item pdp-loja-header__user-item--logout"
-              (click)="aoClicarSair()"
-            >
-              <i class="pi pi-sign-out" aria-hidden="true"></i>
-              <span>Sair</span>
-            </button>
+              <div class="pdp-loja-header__user-divider" role="separator"></div>
+
+              <button
+                type="button"
+                role="menuitem"
+                class="pdp-loja-header__user-item pdp-loja-header__user-item--logout"
+                (click)="aoClicarSair()"
+              >
+                <i class="pi pi-sign-out" aria-hidden="true"></i>
+                <span>Sair</span>
+              </button>
+            } @else {
+              <a
+                routerLink="/login"
+                role="menuitem"
+                class="pdp-loja-header__user-item pdp-loja-header__user-item--primary"
+                (click)="fecharMenuUsuario()"
+              >
+                <i class="pi pi-sign-in" aria-hidden="true"></i>
+                <span>Entrar</span>
+              </a>
+
+              <a
+                routerLink="/cadastro"
+                role="menuitem"
+                class="pdp-loja-header__user-item"
+                (click)="fecharMenuUsuario()"
+              >
+                <i class="pi pi-user-plus" aria-hidden="true"></i>
+                <span>Criar conta</span>
+              </a>
+
+              <div class="pdp-loja-header__user-divider" role="separator"></div>
+
+              @if (dados) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="pdp-loja-header__user-item pdp-loja-header__info-toggle"
+                  (click)="alternarPainelInfo()"
+                >
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <span>Informações da pizzaria</span>
+                </button>
+              }
+
+              <button
+                type="button"
+                role="menuitem"
+                class="pdp-loja-header__user-item"
+                (click)="alternarTema()"
+              >
+                <i
+                  class="pi"
+                  [class.pi-sun]="themeService.isDark()"
+                  [class.pi-moon]="!themeService.isDark()"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ themeService.isDark() ? 'Tema claro' : 'Tema escuro' }}</span>
+              </button>
+            }
           </div>
         </div>
       </div>
