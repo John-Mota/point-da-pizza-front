@@ -5,6 +5,7 @@ import {
   DadosFinalizacaoPedido,
   ItemCarrinho,
   ItemPedidoNovo,
+  Pedido,
   PedidoCriado,
   PedidoNovo,
   StatusPedido,
@@ -13,6 +14,22 @@ import { API_BASE_URL, construirUrlApi } from '../api';
 
 export interface PedidoCriadoWire extends Omit<PedidoCriado, 'criadoEm'> {
   criadoEm: string | Date;
+}
+
+export const STATUS_PEDIDOS_ATUAIS: readonly StatusPedido[] = [
+  'recebido',
+  'em-producao',
+  'a-caminho',
+];
+
+export const STATUS_PEDIDOS_FINALIZADOS: readonly StatusPedido[] = ['entregue', 'cancelado'];
+
+export function filtrarPedidosAtuais(pedidos: readonly Pedido[]): Pedido[] {
+  return pedidos.filter((p) => STATUS_PEDIDOS_ATUAIS.includes(p.status));
+}
+
+export function filtrarPedidosFinalizados(pedidos: readonly Pedido[]): Pedido[] {
+  return pedidos.filter((p) => STATUS_PEDIDOS_FINALIZADOS.includes(p.status));
 }
 
 export function gerarIdempotencyKey(): string {
@@ -69,9 +86,37 @@ export class PedidoService {
 
   private readonly lista = signal<PedidoCriado[]>([]);
 
+  /** Todos os pedidos do usuário autenticado (mais recentes primeiro). */
   readonly pedidos = this.lista.asReadonly();
+
+  /** Pedidos em andamento (`recebido`, `em-producao`, `a-caminho`). */
+  readonly pedidosAtuais = computed<PedidoCriado[]>(() => filtrarPedidosAtuais(this.lista()));
+
+  /** Pedidos finalizados (`entregue`, `cancelado`). */
+  readonly pedidosFinalizados = computed<PedidoCriado[]>(() =>
+    filtrarPedidosFinalizados(this.lista())
+  );
+
   readonly totalPedidos = computed(() => this.lista().length);
 
+  /**
+   * Busca todos os pedidos do usuário autenticado (`GET /api/pedidos`).
+   * O cabeçalho `Authorization: Bearer <token>` é adicionado automaticamente pelo `authInterceptor`.
+   */
+  listarMeusPedidos(): Observable<PedidoCriado[]> {
+    const url = construirUrlApi(this.apiBaseUrl, '/pedidos');
+    return this.http.get<PedidoCriadoWire[]>(url).pipe(
+      map((lista) => (Array.isArray(lista) ? lista.map((item) => this.converterResposta(item)) : [])),
+      tap((pedidos) => {
+        this.lista.set(pedidos);
+      })
+    );
+  }
+
+  /**
+   * Cria um novo pedido (`POST /api/pedidos`) com `Idempotency-Key`.
+   * Quando o usuário estiver autenticado, o `authInterceptor` também anexa `Authorization: Bearer <token>`.
+   */
   criarPedido(novo: PedidoNovo, idempotencyKey?: string): Observable<PedidoCriado> {
     const url = construirUrlApi(this.apiBaseUrl, '/pedidos');
     const chave = (idempotencyKey ?? '').trim() || gerarIdempotencyKey();
@@ -98,6 +143,8 @@ export class PedidoService {
   private converterResposta(wire: PedidoCriadoWire): PedidoCriado {
     return {
       ...wire,
+      usuarioId: wire.usuarioId ?? null,
+      complemento: wire.complemento ?? null,
       criadoEm: wire.criadoEm instanceof Date ? wire.criadoEm : new Date(wire.criadoEm),
     };
   }

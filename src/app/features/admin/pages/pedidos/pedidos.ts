@@ -16,6 +16,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { isApiError } from '../../../../core/api';
+import { AuthService } from '../../../../core/auth';
 import { ClockService } from '../../../../core/clock';
 import { ToastService } from '../../../../core/toast';
 import { StatusPedido } from '../../../../shared/models';
@@ -23,6 +24,7 @@ import { PdpEmptyStateCard } from '../../../../shared/ui';
 import { PdpAdminPageHeader } from '../../components/pdp-admin-page-header/pdp-admin-page-header';
 import { PdpAdminPedidosColuna } from '../../components/pdp-admin-pedidos-coluna/pdp-admin-pedidos-coluna';
 import { PdpPedidoDetalhe } from '../../components/pdp-pedido-detalhe/pdp-pedido-detalhe';
+import { PERMITIR_ADMIN_SEM_LOGIN } from '../../guards/admin.guard';
 import {
   COLUNAS_PRINCIPAIS_PEDIDOS,
   COLUNA_CANCELADOS_PEDIDOS,
@@ -53,6 +55,8 @@ const TITULO_BASE_PEDIDOS = 'Pedidos · Admin · Point da Pizza';
 })
 export class PdpAdminPedidosPage implements OnInit {
   private readonly adminPedidosService = inject(AdminPedidosService);
+  private readonly authService = inject(AuthService);
+  private readonly permitirAdminSemLogin = inject(PERMITIR_ADMIN_SEM_LOGIN);
   private readonly clockService = inject(ClockService);
   private readonly toastService = inject(ToastService);
   private readonly title = inject(Title);
@@ -63,6 +67,11 @@ export class PdpAdminPedidosPage implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+
+  private requisicaoEmAndamento = false;
+  private cargaInicialDoDiaConcluida = false;
+  private pollingBloqueado = false;
+  private dataFiltradaExplicitamente = this.possuiDataExplicitaNaUrl();
 
   readonly agora = signal<Date>(this.clockService.now());
   readonly dataSelecionada = signal<string>(this.lerDataInicialDaUrl());
@@ -125,8 +134,6 @@ export class PdpAdminPedidosPage implements OnInit {
     () => !this.carregandoInicial() && !this.erroInicial() && this.pedidos().length === 0
   );
 
-  private requisicaoEmAndamento = false;
-  private cargaInicialDoDiaConcluida = false;
   private readonly idsConhecidos = new Set<string>();
   private readonly timersSeloNovo = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -169,7 +176,7 @@ export class PdpAdminPedidosPage implements OnInit {
     }, INTERVALO_RELOGIO_MS);
 
     const pollingId = setInterval(() => {
-      if (this.ehHoje() && this.document.visibilityState === 'visible') {
+      if (!this.pollingBloqueado && this.ehHoje() && this.document.visibilityState === 'visible') {
         this.carregarPedidos(true);
       }
     }, INTERVALO_ATUALIZACAO_MS);
@@ -177,7 +184,7 @@ export class PdpAdminPedidosPage implements OnInit {
     const aoMudarVisibilidade = () => {
       if (this.document.visibilityState === 'visible') {
         this.agora.set(this.clockService.now());
-        if (this.ehHoje()) {
+        if (!this.pollingBloqueado && this.ehHoje()) {
           this.carregarPedidos(true);
         }
       }
@@ -203,15 +210,18 @@ export class PdpAdminPedidosPage implements OnInit {
   irParaHoje(): void {
     const hoje = this.dataHoje();
     if (this.dataSelecionada() !== hoje) {
-      this.trocarData(hoje);
+      this.dataFiltradaExplicitamente = false;
+      this.trocarData(hoje, false);
     }
   }
 
   atualizarManualmente(): void {
+    this.pollingBloqueado = false;
     this.carregarPedidos(this.cargaInicialDoDiaConcluida);
   }
 
   tentarNovamente(): void {
+    this.pollingBloqueado = false;
     this.carregarPedidos(false);
   }
 
@@ -336,7 +346,9 @@ export class PdpAdminPedidosPage implements OnInit {
       });
   }
 
-  private trocarData(novaData: string): void {
+  private trocarData(novaData: string, explicita = true): void {
+    this.dataFiltradaExplicitamente = explicita;
+    this.pollingBloqueado = false;
     this.dataSelecionada.set(novaData);
     this.cargaInicialDoDiaConcluida = false;
     this.idsConhecidos.clear();
@@ -355,6 +367,7 @@ export class PdpAdminPedidosPage implements OnInit {
     }
 
     const dataRequisitada = this.dataSelecionada();
+    const enviarParamData = this.dataFiltradaExplicitamente || !this.ehHoje();
     this.requisicaoEmAndamento = true;
 
     if (silencioso && this.cargaInicialDoDiaConcluida) {
@@ -365,7 +378,7 @@ export class PdpAdminPedidosPage implements OnInit {
     }
 
     this.adminPedidosService
-      .listar(dataRequisitada)
+      .listar(enviarParamData ? { data: dataRequisitada } : undefined)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -384,6 +397,7 @@ export class PdpAdminPedidosPage implements OnInit {
           this.ultimaAtualizacao.set(agora);
           this.erroInicial.set(null);
           this.semConexaoPolling.set(false);
+          this.pollingBloqueado = false;
 
           if (this.cargaInicialDoDiaConcluida) {
             this.registrarNovosPedidos(lista);
@@ -401,6 +415,37 @@ export class PdpAdminPedidosPage implements OnInit {
           if (dataRequisitada !== this.dataSelecionada()) {
             return;
           }
+
+          if (isApiError(err) && err.status === 401) {
+            this.pollingBloqueado = true;
+            this.authService.sair();
+            if (!this.permitirAdminSemLogin) {
+              void this.router.navigate(['/login'], {
+                queryParams: { redirect: this.router.url || '/admin/pedidos' },
+              });
+              return;
+            }
+            this.cargaInicialDoDiaConcluida = false;
+            this.erroInicial.set(
+              err.mensagem || 'Sessão expirada ou não autenticada. Faça login como administrador.'
+            );
+            return;
+          }
+
+          if (isApiError(err) && err.status === 403) {
+            this.pollingBloqueado = true;
+            void this.router.navigate(['/admin/sem-permissao']);
+            return;
+          }
+
+          if (isApiError(err) && err.status === 400) {
+            this.pollingBloqueado = true;
+            this.erroInicial.set(
+              err.mensagem || 'Parâmetros de filtro inválidos. Verifique a data selecionada.'
+            );
+            return;
+          }
+
           if (this.cargaInicialDoDiaConcluida) {
             this.semConexaoPolling.set(true);
             return;
@@ -494,6 +539,11 @@ export class PdpAdminPedidosPage implements OnInit {
       const tabEl = root.querySelector<HTMLButtonElement>(`[data-tab-status="${novoStatus}"]`);
       tabEl?.focus();
     });
+  }
+
+  private possuiDataExplicitaNaUrl(): boolean {
+    const param = this.route.snapshot.queryParamMap.get('data')?.trim() ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(param);
   }
 
   private lerDataInicialDaUrl(): string {
