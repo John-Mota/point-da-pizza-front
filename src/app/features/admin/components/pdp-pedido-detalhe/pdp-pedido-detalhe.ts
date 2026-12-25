@@ -17,14 +17,17 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { isApiError } from '../../../../core/api';
+import { AuthService } from '../../../../core/auth';
 import { DialogService } from '../../../../core/dialog';
 import { ToastService } from '../../../../core/toast';
 import { formatarTelefoneBr } from '../../../../core/whatsapp/whatsapp.service';
 import { PdpCurrencyPipe } from '../../../../shared/pipes';
 import { PdpStatusBadge } from '../../../../shared/ui/badges/status-badge/status-badge';
 import { PdpOrderSteps } from '../../../../shared/ui/order-steps/order-steps';
+import { PERMITIR_ADMIN_SEM_LOGIN } from '../../guards/admin.guard';
 import {
   PedidoAdmin,
   construirLinkWhatsappCliente,
@@ -47,6 +50,9 @@ import { AdminPedidosService } from '../../data/admin-pedidos.service';
 })
 export class PdpPedidoDetalhe implements AfterViewInit {
   private readonly adminPedidosService = inject(AdminPedidosService);
+  private readonly authService = inject(AuthService);
+  private readonly permitirAdminSemLogin = inject(PERMITIR_ADMIN_SEM_LOGIN);
+  private readonly router = inject(Router);
   private readonly dialogService = inject(DialogService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -91,12 +97,12 @@ export class PdpPedidoDetalhe implements AfterViewInit {
   });
 
   readonly telefoneFormatado = computed<string>(() => {
-    const tel = this.pedido()?.cliente?.telefone ?? '';
+    const tel = this.pedido()?.telefone ?? '';
     return formatarTelefoneBr(tel) || tel;
   });
 
   readonly linkWhatsappCliente = computed<string | null>(() =>
-    construirLinkWhatsappCliente(this.pedido()?.cliente?.telefone)
+    construirLinkWhatsappCliente(this.pedido()?.telefone)
   );
 
   readonly rotuloTipoEntrega = computed<string>(() => {
@@ -113,7 +119,7 @@ export class PdpPedidoDetalhe implements AfterViewInit {
 
   readonly temDadosPagamento = computed<boolean>(() => {
     const p = this.pedido();
-    return Boolean(p?.formaPagamento?.trim() || p?.trocoPara !== undefined);
+    return Boolean(p?.formaPagamento?.trim() || (p?.trocoPara !== undefined && p?.trocoPara !== null));
   });
 
   readonly proximoRotulo = computed<string>(() => {
@@ -292,6 +298,21 @@ export class PdpPedidoDetalhe implements AfterViewInit {
           if (id !== this.pedidoId()) {
             return;
           }
+          if (isApiError(err) && err.status === 401) {
+            this.authService.sair();
+            if (!this.permitirAdminSemLogin) {
+              this.fechar.emit();
+              void this.router.navigate(['/login'], {
+                queryParams: { redirect: this.router.url || '/admin/pedidos' },
+              });
+              return;
+            }
+          }
+          if (isApiError(err) && err.status === 403) {
+            this.fechar.emit();
+            void this.router.navigate(['/admin/sem-permissao']);
+            return;
+          }
           if (isApiError(err) && err.status === 404) {
             this.pedido.set(null);
             this.naoEncontrado.set(true);
@@ -310,6 +331,21 @@ export class PdpPedidoDetalhe implements AfterViewInit {
 
   private tratarErroAcao(err: unknown, atual: PedidoAdmin): void {
     const numero = normalizarNumeroPedido(atual.numero);
+    if (isApiError(err) && err.status === 401) {
+      this.authService.sair();
+      if (!this.permitirAdminSemLogin) {
+        this.fechar.emit();
+        void this.router.navigate(['/login'], {
+          queryParams: { redirect: this.router.url || '/admin/pedidos' },
+        });
+        return;
+      }
+    }
+    if (isApiError(err) && err.status === 403) {
+      this.fechar.emit();
+      void this.router.navigate(['/admin/sem-permissao']);
+      return;
+    }
     if (isApiError(err) && err.status === 409) {
       const msg = err.mensagem?.trim() || 'O pedido já foi alterado por outra pessoa.';
       this.toastService.aviso(msg);

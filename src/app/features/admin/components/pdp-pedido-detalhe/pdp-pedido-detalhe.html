@@ -90,7 +90,7 @@
           <h3 class="det-sec-title">Cliente</h3>
           <div class="det-client">
             <div class="det-client-txt">
-              <strong class="det-strong">{{ p.cliente.nome }}</strong>
+              <strong class="det-strong">{{ p.cliente }}</strong>
               @if (telefoneFormatado()) {
                 <span class="det-muted">{{ telefoneFormatado() }}</span>
               }
@@ -101,7 +101,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="det-btn det-btn--wa"
-                [attr.aria-label]="'Chamar ' + p.cliente.nome + ' no WhatsApp'"
+                [attr.aria-label]="'Chamar ' + p.cliente + ' no WhatsApp'"
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.2-5.3A8.4 8.4 0 1 1 21 11.5Z" />
@@ -130,14 +130,14 @@
         <section class="det-sec">
           <h3 class="det-sec-title">Itens</h3>
           <ul class="det-items">
-            @for (item of p.itens; track item.produtoId + '-' + $index) {
+            @for (item of p.itens; track (item.produtoId ?? item.nome) + '-' + $index) {
               <li class="det-item">
                 <div class="det-item-main">
                   <div class="det-item-head">
                     <span class="det-qty">{{ item.quantidade }}×</span>
                     <span class="det-item-name">{{ item.nome }}</span>
                   </div>
-                  @if (item.tamanho || item.borda) {
+                  @if (item.tamanho || item.borda || (item.opcoes && item.opcoes.length > 0)) {
                     <div class="det-tags">
                       @if (item.tamanho) {
                         <span class="det-tag">{{ item.tamanho }}</span>
@@ -145,16 +145,25 @@
                       @if (item.borda) {
                         <span class="det-tag">Borda {{ item.borda }}</span>
                       }
+                      @for (opcao of item.opcoes ?? []; track opcao) {
+                        <span class="det-tag">{{ opcao }}</span>
+                      }
                     </div>
                   }
                   @if (item.observacao) {
                     <p class="det-muted">{{ item.observacao }}</p>
                   }
                 </div>
-                <div class="det-item-prices">
-                  <strong class="det-item-total">{{ item.total | pdpCurrency }}</strong>
-                  <span class="det-unit">{{ item.precoUnitario | pdpCurrency }} un.</span>
-                </div>
+                @if (item.total !== undefined || item.precoUnitario !== undefined) {
+                  <div class="det-item-prices">
+                    @if (item.total !== undefined) {
+                      <strong class="det-item-total">{{ item.total | pdpCurrency }}</strong>
+                    }
+                    @if (item.precoUnitario !== undefined) {
+                      <span class="det-unit">{{ item.precoUnitario | pdpCurrency }} un.</span>
+                    }
+                  </div>
+                }
               </li>
             }
           </ul>
